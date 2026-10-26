@@ -163,10 +163,11 @@ def follow(chats: list[Chat], a: Agent | None, agent_chat: Chat | None = None, a
                 label = f"[{c.label}] " if prefix_labels else ""
                 for line in c.side_events():
                     print(label + line, flush=True)
+                top = c.last()  # before after(): a message stored in between must not be skipped
                 fresh = c.after(cursors[id(c)])
                 new = [m for m in fresh if not m.own]
                 if not new:
-                    cursors[id(c)] = max(cursors[id(c)], c.last())  # only our own posts, or nothing
+                    cursors[id(c)] = max(cursors[id(c)], top)  # only our own posts, or nothing
                     continue
                 b = batches[id(c)] = core.track(batches.get(id(c)), new, now)
                 if core.ready(b, now, a) or core.urgent(new, a.names + tuple(c.names)):

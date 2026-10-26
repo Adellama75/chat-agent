@@ -204,3 +204,18 @@ def test_agent_config_ignores_unknown_keys(tmp_path):
     a = Agent.from_dict({"repo": "o/r", "workdir": "~/x", "names": ["claude"], "save_media": True})
     assert a.workdir == Path.home() / "x" and a.names == ("claude",)
     assert Agent.from_dict(None) is None
+
+
+def test_follow_does_not_skip_a_message_stored_during_the_poll(chat, capsys):
+    """A message stored between the after() read and the last() read must still be printed."""
+    real_after = chat.after
+
+    def after_then_message_arrives(cursor):
+        fresh = real_after(cursor)
+        if not chat.msgs:
+            chat.add("arrived mid-poll")
+        return fresh
+
+    chat.after = after_then_message_arrives
+    follow([chat], None, after=0, interval=0, polls=2)
+    assert "arrived mid-poll" in capsys.readouterr().out
