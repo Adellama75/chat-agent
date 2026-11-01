@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# presence [session] — the one shared here/away check for a chat session.
+#
+# Prints "here" or "away" for a tmux session (default: the caller's own session).
+#   here = a client is attached to the session AND you interacted within 15 min
+#   away = anything else — detached, idle, laptop closed, or you're in another session
+#
+# This is the single check every chat session calls, rather than each re-deriving
+# presence. Attachment and last-interaction both come straight from tmux, so there
+# is no heartbeat to maintain.
+set -u
+IDLE=900   # 15 minutes
+
+sess="${1:-$(tmux display-message -p '#S' 2>/dev/null)}"
+[ -z "$sess" ] && { echo away; exit 0; }
+
+# newest user-interaction time across clients attached to this session (epoch);
+# empty when no client is attached — which is already "away"
+last=$(tmux list-clients -t "=$sess" -F '#{client_activity}' 2>/dev/null | sort -rn | head -1)
+[ -z "$last" ] && { echo away; exit 0; }
+
+now=$(date +%s)
+[ $((now - last)) -lt "$IDLE" ] && echo here || echo away
