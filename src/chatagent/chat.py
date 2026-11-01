@@ -55,3 +55,35 @@ class Chat(ABC):
     @abstractmethod
     def side_events(self) -> list[str]:
         """Extra lines for `follow` since the last call (e.g. reactions); [] if none."""
+
+    # --- writes --------------------------------------------------------------
+    # Platform-agnostic actions the agent can take in the chat. `msg_id` is a
+    # platform message id (the `#id` shown by render(ids=True)/follow), not a
+    # cursor. A reader whose chat is read-only (e.g. a WhatsApp group with
+    # read_only set) raises ReadOnly; a platform that lacks an action raises
+    # Unsupported. Both subclass NotImplementedError so callers can catch either.
+
+    @abstractmethod
+    def send(self, text: str, reply_to: str | None = None) -> str:
+        """Post `text` to the chat, optionally as a reply to message id `reply_to`.
+        Returns the new message's platform id."""
+
+    @abstractmethod
+    def react(self, msg_id: str, emoji: str, *, remove: bool = False) -> None:
+        """Add the agent's `emoji` reaction to `msg_id` (remove=True takes it off)."""
+
+    @abstractmethod
+    def edit(self, msg_id: str, text: str) -> str:
+        """Replace the text of one of the agent's own messages. Returns its id."""
+
+    @abstractmethod
+    def delete(self, msg_id: str) -> None:
+        """Delete one of the agent's own messages."""
+
+
+class Unsupported(NotImplementedError):
+    """The platform or this chat does not offer the requested write action."""
+
+
+class ReadOnly(Unsupported):
+    """This chat is configured read-only; no write action is permitted."""
